@@ -16,7 +16,8 @@ class ApiException implements Exception {
 }
 
 /// Cliente das APIs do ERP usadas pelas telas de Contas a Pagar, Contas a
-/// Receber e Relatório de Vendas (somente leitura).
+/// Receber e Relatório de Vendas (consulta; no Contas a Pagar grava só a
+/// linha digitável do boleto).
 class ApiService {
   ApiService._();
   static final ApiService instance = ApiService._();
@@ -225,6 +226,14 @@ class ApiService {
       }),
     );
     return (r.rows.map(FinTitle.payable).toList(), r.total);
+  }
+
+  /// PUT /api/accounts-payable/:id/digitable-line — grava a linha digitável
+  /// (ou o código de barras lido pela câmera). Com ela o ERP baixa o título
+  /// sozinho quando o boleto for pago pelo Asaas.
+  Future<void> setDigitableLine(int id, String digits) async {
+    await _send('PUT', '/api/accounts-payable/$id/digitable-line',
+        body: {'digitable_line': digits});
   }
 
   /// GET /api/accounts-receivable. [dateType] = due_date | issue_date.

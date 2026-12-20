@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import 'api_service.dart';
+import 'boleto.dart';
 import 'models.dart';
+import 'scan_boleto_page.dart';
 import 'ui.dart';
 
 enum TitleKind { payable, receivable }
@@ -175,6 +177,65 @@ class _TitlesPageState extends State<TitlesPage>
     if (mounted) _load();
   }
 
+  /// Lê o código de barras do boleto pela câmera e grava no título.
+  Future<void> _scanBoleto(BuildContext sheetCtx, FinTitle t) async {
+    final nav = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final code = await nav.push<String>(
+      MaterialPageRoute(builder: (_) => const ScanBoletoPage()),
+    );
+    if (code == null || !mounted) return;
+
+    final value = barcodeValue(code) ?? 0;
+    final differs = value > 0 && (value - t.balance).abs() > 0.009;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Gravar no título?'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SelectableText(formatDigitableLine(code),
+                style: const TextStyle(fontFamily: 'monospace')),
+            const SizedBox(height: 12),
+            if (value > 0) Text('Valor do boleto: ${money(value)}'),
+            Text('Em aberto no título: ${money(t.balance)}'),
+            if (differs)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  'Atenção: o valor do boleto é diferente do título.',
+                  style: TextStyle(color: Theme.of(ctx).colorScheme.error),
+                ),
+              ),
+          ],
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancelar')),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Gravar')),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+
+    try {
+      await _api.setDigitableLine(t.id, code);
+      if (sheetCtx.mounted) Navigator.of(sheetCtx).pop();
+      messenger.showSnackBar(const SnackBar(
+        content: Text('Linha gravada. O título será baixado sozinho quando '
+            'o boleto for pago pelo Asaas.'),
+      ));
+      _load();
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e.toString())));
+    }
+  }
+
   void _openDetail(FinTitle t) {
     showModalBottomSheet<void>(
       context: context,
@@ -210,7 +271,22 @@ class _TitlesPageState extends State<TitlesPage>
             InfoRow('Forma de pagamento', t.paymentMethod),
             InfoRow('Conta bancária', t.bank),
             InfoRow('Observações', t.notes),
+            if (_payable)
+              InfoRow('Linha digitável',
+                  formatDigitableLine(str(t.raw['digitable_line']))),
             InfoRow('Código', '${t.id}'),
+            if (_payable && t.isOpen) ...[
+              const SizedBox(height: 16),
+              FilledButton.icon(
+                onPressed: () => _scanBoleto(ctx, t),
+                style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(44)),
+                icon: const Icon(Icons.qr_code_scanner),
+                label: Text(str(t.raw['digitable_line']).isEmpty
+                    ? 'Ler código de barras do boleto'
+                    : 'Ler outro código de barras'),
+              ),
+            ],
           ],
         ),
       ),
