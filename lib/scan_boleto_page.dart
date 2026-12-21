@@ -3,22 +3,36 @@ import 'package:flutter/services.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import 'boleto.dart';
+import 'nfe_key.dart';
+
+/// O que a câmera vai ler.
+enum ScanKind { boleto, nfe }
 
 /// Lê o código de barras do boleto pela câmera (formato ITF, 44 dígitos).
 /// Devolve os dígitos (44 do código de barras, ou 47/48 se digitados).
 class ScanBoletoPage extends StatefulWidget {
-  const ScanBoletoPage({super.key});
+  /// boleto = ITF 44 dígitos; nfe = chave de acesso da DANFE (CODE-128).
+  final ScanKind kind;
+  const ScanBoletoPage({super.key, this.kind = ScanKind.boleto});
 
   @override
   State<ScanBoletoPage> createState() => _ScanBoletoPageState();
 }
 
 class _ScanBoletoPageState extends State<ScanBoletoPage> {
-  final _controller = MobileScannerController(
-    // boleto = Interleaved 2 of 5 com 44 dígitos (iOS: i2of5; Android: ITF)
-    formats: const [BarcodeFormat.itf2of5, BarcodeFormat.itf14],
+  late final _controller = MobileScannerController(
+    // boleto = Interleaved 2 of 5 com 44 dígitos (iOS: i2of5; Android: ITF);
+    // DANFE = CODE-128 com a chave de acesso
+    formats: _nfe
+        ? const [BarcodeFormat.code128]
+        : const [BarcodeFormat.itf2of5, BarcodeFormat.itf14],
     detectionSpeed: DetectionSpeed.normal,
   );
+
+  bool get _nfe => widget.kind == ScanKind.nfe;
+
+  bool _plausible(String code) =>
+      _nfe ? isValidNfeKey(code) : isPlausibleBarcode(code);
 
   String? _lastCode;
   int _hits = 0;
@@ -34,7 +48,7 @@ class _ScanBoletoPageState extends State<ScanBoletoPage> {
     if (_done) return;
     for (final b in capture.barcodes) {
       final code = onlyDigits(b.rawValue);
-      if (!isPlausibleBarcode(code)) continue;
+      if (!_plausible(code)) continue;
       // duas leituras iguais seguidas: evita gravar uma leitura parcial
       if (code == _lastCode) {
         _hits++;
@@ -56,15 +70,18 @@ class _ScanBoletoPageState extends State<ScanBoletoPage> {
     final result = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Digitar linha digitável'),
+        title:
+            Text(_nfe ? 'Digitar chave de acesso' : 'Digitar linha digitável'),
         content: TextField(
           controller: ctrl,
           autofocus: true,
           keyboardType: TextInputType.number,
           maxLines: 3,
           minLines: 2,
-          decoration: const InputDecoration(
-            hintText: '47 ou 48 números (ou os 44 do código de barras)',
+          decoration: InputDecoration(
+            hintText: _nfe
+                ? '44 números da chave de acesso'
+                : '47 ou 48 números (ou os 44 do código de barras)',
           ),
         ),
         actions: [
@@ -74,9 +91,11 @@ class _ScanBoletoPageState extends State<ScanBoletoPage> {
           FilledButton(
             onPressed: () {
               final d = onlyDigits(ctrl.text);
-              if (!isValidBoletoLength(d)) {
-                ScaffoldMessenger.of(ctx).showSnackBar(const SnackBar(
-                    content: Text('Confira: são 47 ou 48 números.')));
+              if (_nfe ? !isValidNfeKey(d) : !isValidBoletoLength(d)) {
+                ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(
+                    content: Text(_nfe
+                        ? 'Chave inválida: confira os 44 números.'
+                        : 'Confira: são 47 ou 48 números.')));
                 return;
               }
               Navigator.pop(ctx, d);
@@ -97,7 +116,8 @@ class _ScanBoletoPageState extends State<ScanBoletoPage> {
     return Scaffold(
       backgroundColor: Colors.black,
       appBar: AppBar(
-        title: const Text('Ler código de barras'),
+        title: Text(
+            _nfe ? 'Ler código de barras da DANFE' : 'Ler código de barras'),
         actions: [
           IconButton(
             tooltip: 'Lanterna',
@@ -144,9 +164,12 @@ class _ScanBoletoPageState extends State<ScanBoletoPage> {
           bottom: 24,
           child: SafeArea(
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              const Text(
-                'Encaixe o código de barras do boleto na faixa verde.\n'
-                'Vire o celular se o código for comprido.',
+              Text(
+                _nfe
+                    ? 'Encaixe o código de barras da DANFE (chave de acesso) '
+                        'na faixa verde.'
+                    : 'Encaixe o código de barras do boleto na faixa verde.\n'
+                        'Vire o celular se o código for comprido.',
                 textAlign: TextAlign.center,
                 style: TextStyle(color: Colors.white),
               ),
@@ -158,7 +181,7 @@ class _ScanBoletoPageState extends State<ScanBoletoPage> {
                   side: const BorderSide(color: Colors.white70),
                 ),
                 icon: const Icon(Icons.keyboard),
-                label: const Text('Digitar a linha'),
+                label: Text(_nfe ? 'Digitar a chave' : 'Digitar a linha'),
               ),
             ]),
           ),

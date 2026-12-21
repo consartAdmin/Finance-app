@@ -70,8 +70,7 @@ class _NewPayablePageState extends State<NewPayablePage> {
     }
   }
 
-  Future<void> _loadSubcategories(String? categoryId,
-      {String? select}) async {
+  Future<void> _loadSubcategories(String? categoryId, {String? select}) async {
     setState(() {
       _subcategories = const [];
       _subcategoryId = null;
@@ -114,7 +113,8 @@ class _NewPayablePageState extends State<NewPayablePage> {
     if (s == null || !mounted) return;
     setState(() => _supplier = s);
     // categoria padrão do cadastro do fornecedor
-    if (s.categoryId.isNotEmpty && _categories.any((c) => c.id == s.categoryId)) {
+    if (s.categoryId.isNotEmpty &&
+        _categories.any((c) => c.id == s.categoryId)) {
       setState(() => _categoryId = s.categoryId);
       _loadSubcategories(s.categoryId, select: s.subcategoryId);
     }
@@ -146,9 +146,8 @@ class _NewPayablePageState extends State<NewPayablePage> {
     final t = s.trim().replaceAll('R\$', '').replaceAll(' ', '');
     if (t.isEmpty) return 0;
     // "1.234,56" ou "1234,56" ou "1234.56"
-    final norm = t.contains(',')
-        ? t.replaceAll('.', '').replaceAll(',', '.')
-        : t;
+    final norm =
+        t.contains(',') ? t.replaceAll('.', '').replaceAll(',', '.') : t;
     return double.tryParse(norm) ?? 0;
   }
 
@@ -243,7 +242,8 @@ class _NewPayablePageState extends State<NewPayablePage> {
                     ]),
                     const SizedBox(height: 8),
                     if (_code.isEmpty)
-                      Text('Leia o código de barras para preencher o valor '
+                      Text(
+                          'Leia o código de barras para preencher o valor '
                           'e o vencimento.',
                           style: theme.textTheme.bodySmall)
                     else ...[
@@ -307,9 +307,8 @@ class _NewPayablePageState extends State<NewPayablePage> {
                     labelText: 'Valor *',
                     prefixText: 'R\$ ',
                   ),
-                  validator: (v) => _parseMoney(v ?? '') > 0
-                      ? null
-                      : 'Informe o valor',
+                  validator: (v) =>
+                      _parseMoney(v ?? '') > 0 ? null : 'Informe o valor',
                 ),
               ),
               const SizedBox(width: 12),
@@ -392,8 +391,8 @@ class _NewPayablePageState extends State<NewPayablePage> {
             const SizedBox(height: 20),
             FilledButton.icon(
               onPressed: _saving ? null : _save,
-              style:
-                  FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+              style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(48)),
               icon: _saving
                   ? const SizedBox(
                       width: 18,
@@ -527,13 +526,13 @@ class _SupplierPickerPageState extends State<SupplierPickerPage> {
           child: _loading
               ? const Center(child: CircularProgressIndicator())
               : _error != null
-                  ? Center(child: ErrorView(_error!, onRetry: () => _search('')))
+                  ? Center(
+                      child: ErrorView(_error!, onRetry: () => _search('')))
                   : _rows.isEmpty
                       ? const Center(child: Text('Nenhum fornecedor.'))
                       : ListView.separated(
                           itemCount: _rows.length,
-                          separatorBuilder: (_, __) =>
-                              const Divider(height: 1),
+                          separatorBuilder: (_, __) => const Divider(height: 1),
                           itemBuilder: (_, i) {
                             final s = _rows[i];
                             final sub = [
@@ -544,8 +543,7 @@ class _SupplierPickerPageState extends State<SupplierPickerPage> {
                             ].join(' · ');
                             return ListTile(
                               title: Text(s.name,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis),
+                                  maxLines: 1, overflow: TextOverflow.ellipsis),
                               subtitle: sub.isEmpty ? null : Text(sub),
                               onTap: () => Navigator.pop(context, s),
                             );

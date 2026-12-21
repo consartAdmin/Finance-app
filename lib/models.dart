@@ -430,3 +430,99 @@ class Supplier {
         subcategoryId: str(j['cash_subcategory_id']),
       );
 }
+
+/// Parcela (duplicata) da NF-e.
+class NfeInstallment {
+  final String code;
+  final DateTime? due;
+  final double value;
+  const NfeInstallment(this.code, this.due, this.value);
+
+  factory NfeInstallment.fromJson(Map<String, dynamic> j) => NfeInstallment(
+        str(j['code'] ?? j['nDup']),
+        parseDate(j['due_date'] ?? j['dVenc']),
+        toDouble(j['value'] ?? j['vDup']),
+      );
+}
+
+/// Conta a pagar que já existe para a nota.
+class NfeExistingPayable {
+  final int id;
+  final DateTime? due;
+  final double value;
+  final String status;
+  final String origin;
+  const NfeExistingPayable(
+      this.id, this.due, this.value, this.status, this.origin);
+
+  factory NfeExistingPayable.fromJson(Map<String, dynamic> j) =>
+      NfeExistingPayable(
+        toInt(j['id']),
+        parseDate(j['due_date']),
+        toDouble(j['total_value']),
+        str(j['status']),
+        str(j['origin']),
+      );
+}
+
+/// O que o ERP sabe da NF-e pela chave (Gestão DF-e / XML importado).
+class NfeLookup {
+  final String key;
+  final String number;
+  final String series;
+  final DateTime? issueDate;
+  final String emitterCnpj;
+  final String emitterName;
+  final double total;
+
+  /// true = XML completo no ERP (tem as duplicatas); false = só o resumo.
+  final bool hasXml;
+
+  /// Fornecedor do cadastro com o CNPJ do emitente (null = será cadastrado).
+  final Supplier? supplier;
+  final List<NfeInstallment> installments;
+  final List<NfeExistingPayable> existing;
+
+  /// Nota de Entrada já lançada com esta chave (código), ou 0.
+  final int inboundId;
+
+  const NfeLookup({
+    required this.key,
+    required this.number,
+    required this.series,
+    required this.issueDate,
+    required this.emitterCnpj,
+    required this.emitterName,
+    required this.total,
+    required this.hasXml,
+    required this.supplier,
+    required this.installments,
+    required this.existing,
+    required this.inboundId,
+  });
+
+  factory NfeLookup.fromJson(Map<String, dynamic> j) {
+    List<Map<String, dynamic>> list(dynamic v) => v is List
+        ? v.whereType<Map>().map((e) => e.cast<String, dynamic>()).toList()
+        : const [];
+    final sup = j['supplier'];
+    return NfeLookup(
+      key: str(j['key']),
+      number: str(j['number']),
+      series: str(j['series']),
+      issueDate: parseDate(j['issue_date']),
+      emitterCnpj: str(j['emitter_cnpj']),
+      emitterName: str(j['emitter_name']),
+      total: toDouble(j['total']),
+      hasXml: j['has_xml'] == true,
+      supplier:
+          sup is Map ? Supplier.fromJson(sup.cast<String, dynamic>()) : null,
+      installments:
+          list(j['installments']).map(NfeInstallment.fromJson).toList(),
+      existing: list(j['existing_payables'])
+          .map(NfeExistingPayable.fromJson)
+          .toList(),
+      inboundId: toInt(j['inbound_id']),
+    );
+  }
+}

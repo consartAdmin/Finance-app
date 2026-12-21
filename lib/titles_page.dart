@@ -4,6 +4,7 @@ import 'api_service.dart';
 import 'boleto.dart';
 import 'models.dart';
 import 'new_payable_page.dart';
+import 'nfe_payable_page.dart';
 import 'scan_boleto_page.dart';
 import 'ui.dart';
 
@@ -378,17 +379,43 @@ class _TitlesPageState extends State<TitlesPage>
         child: FloatingActionButton.extended(
           heroTag: 'new-payable',
           onPressed: _newPayable,
-          icon: const Icon(Icons.qr_code_scanner),
+          icon: const Icon(Icons.add),
           label: const Text('Nova conta'),
         ),
       ),
     ]);
   }
 
-  /// Nova conta a pagar: abre a câmera para ler o boleto e o formulário.
+  /// Nova conta a pagar: pelo boleto (uma conta) ou pela DANFE (uma conta
+  /// por parcela da nota).
   Future<void> _newPayable() async {
+    final pick = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          ListTile(
+            leading: const Icon(Icons.receipt_long_outlined),
+            title: const Text('Ler boleto'),
+            subtitle: const Text('Uma conta com valor e vencimento do boleto'),
+            onTap: () => Navigator.pop(ctx, 'boleto'),
+          ),
+          ListTile(
+            leading: const Icon(Icons.description_outlined),
+            title: const Text('Ler nota fiscal (DANFE)'),
+            subtitle: const Text('Uma conta por parcela, fornecedor pelo CNPJ'),
+            onTap: () => Navigator.pop(ctx, 'nfe'),
+          ),
+          const SizedBox(height: 8),
+        ]),
+      ),
+    );
+    if (pick == null || !mounted) return;
     final created = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(builder: (_) => const NewPayablePage()),
+      MaterialPageRoute(
+        builder: (_) =>
+            pick == 'nfe' ? const NfePayablePage() : const NewPayablePage(),
+      ),
     );
     if (created == true && mounted) _load();
   }
