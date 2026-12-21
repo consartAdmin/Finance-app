@@ -125,3 +125,17 @@ bool isPlausibleBarcode(String code) {
   final dv = int.parse(d[4]);
   return _mod11Bancario(d.substring(0, 4) + d.substring(5)) == dv;
 }
+
+/// Vencimento gravado no código de barras do boleto bancário (fator de
+/// vencimento, posições 6–9). Desde 22/02/2025 o fator recomeçou em 1000
+/// (FEBRABAN). Boleto de convênio (começa com 8) e fator 0000 não trazem
+/// vencimento: devolve null.
+DateTime? barcodeDueDate(String? value) {
+  final b = toBarcode44(value);
+  if (b == null || b[0] == '8') return null;
+  final factor = int.parse(b.substring(5, 9));
+  if (factor < 1000) return null;
+  final base = DateTime.utc(2025, 2, 22);
+  final d = base.add(Duration(days: factor - 1000));
+  return DateTime(d.year, d.month, d.day);
+}

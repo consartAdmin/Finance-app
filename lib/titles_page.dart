@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'api_service.dart';
 import 'boleto.dart';
 import 'models.dart';
+import 'new_payable_page.dart';
 import 'scan_boleto_page.dart';
 import 'ui.dart';
 
@@ -301,7 +302,7 @@ class _TitlesPageState extends State<TitlesPage>
     final totals = TitleTotals.of(shown);
     final paidLabel = _payable ? 'Pago' : 'Recebido';
 
-    return Column(children: [
+    final content = Column(children: [
       Padding(
         padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
         child: Row(children: [
@@ -368,6 +369,28 @@ class _TitlesPageState extends State<TitlesPage>
         ),
       Expanded(child: _body(shown)),
     ]);
+    if (!_payable) return content;
+    return Stack(children: [
+      content,
+      Positioned(
+        right: 16,
+        bottom: 16,
+        child: FloatingActionButton.extended(
+          heroTag: 'new-payable',
+          onPressed: _newPayable,
+          icon: const Icon(Icons.qr_code_scanner),
+          label: const Text('Nova conta'),
+        ),
+      ),
+    ]);
+  }
+
+  /// Nova conta a pagar: abre a câmera para ler o boleto e o formulário.
+  Future<void> _newPayable() async {
+    final created = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => const NewPayablePage()),
+    );
+    if (created == true && mounted) _load();
   }
 
   Widget _body(List<FinTitle> shown) {
@@ -387,6 +410,7 @@ class _TitlesPageState extends State<TitlesPage>
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView.separated(
+        padding: EdgeInsets.only(bottom: _payable ? 88 : 0),
         itemCount: shown.length,
         separatorBuilder: (_, __) => const Divider(height: 1),
         itemBuilder: (_, i) => _tile(shown[i]),
