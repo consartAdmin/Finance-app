@@ -243,6 +243,27 @@ class ApiService {
     return data is Map ? toInt(data['id']) : 0;
   }
 
+  /// GET /api/accounts-payable/nfe-lookup/:chave — a NF-e pela chave da DANFE.
+  Future<NfeLookup> nfeLookup(String key) async {
+    final json = await _send('GET', '/api/accounts-payable/nfe-lookup/$key');
+    final data = json is Map ? json['data'] : null;
+    return NfeLookup.fromJson(_map(data));
+  }
+
+  /// POST .../nfe-lookup/:chave/request-xml — dá ciência na NF-e e pede o
+  /// XML completo à SEFAZ (chega em alguns minutos).
+  Future<void> nfeRequestXml(String key) async {
+    await _send('POST', '/api/accounts-payable/nfe-lookup/$key/request-xml');
+  }
+
+  /// POST /api/accounts-payable/from-nfe-key — uma conta por duplicata.
+  Future<int> createPayablesFromNfe(Map<String, dynamic> body) async {
+    final json =
+        await _send('POST', '/api/accounts-payable/from-nfe-key', body: body);
+    final data = json is Map ? json['data'] : null;
+    return data is Map ? toInt(data['created']) : 0;
+  }
+
   /// GET /api/suppliers/search — fornecedores pelo nome, fantasia ou CNPJ.
   Future<List<Supplier>> searchSuppliers(String q) async {
     final json = await _send('GET', '/api/suppliers/search',
