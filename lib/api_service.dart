@@ -236,6 +236,40 @@ class ApiService {
         body: {'digitable_line': digits});
   }
 
+  /// POST /api/accounts-payable — nova conta a pagar (lida do boleto).
+  Future<int> createPayable(Map<String, dynamic> body) async {
+    final json = await _send('POST', '/api/accounts-payable', body: body);
+    final data = json is Map ? json['data'] : null;
+    return data is Map ? toInt(data['id']) : 0;
+  }
+
+  /// GET /api/suppliers/search — fornecedores pelo nome, fantasia ou CNPJ.
+  Future<List<Supplier>> searchSuppliers(String q) async {
+    final json = await _send('GET', '/api/suppliers/search',
+        query: _clean({'q': q, 'limit': '30', 'page': '1'}));
+    return _rows(json).map(Supplier.fromJson).where((s) => s.id > 0).toList();
+  }
+
+  /// GET /api/caixa/categorias (só ativas).
+  Future<List<Option>> cashCategories() async {
+    final json = await _send('GET', '/api/caixa/categorias',
+        query: {'incluirInativos': 'false'});
+    return _rows(json)
+        .map((e) => Option(str(e['id']), str(e['nome'] ?? e['name'])))
+        .where((o) => o.id.isNotEmpty)
+        .toList();
+  }
+
+  /// GET /api/caixa/subcategorias da categoria (só ativas).
+  Future<List<Option>> cashSubcategories(String categoryId) async {
+    final json = await _send('GET', '/api/caixa/subcategorias',
+        query: {'categoria_id': categoryId, 'incluirInativos': 'false'});
+    return _rows(json)
+        .map((e) => Option(str(e['id']), str(e['nome'] ?? e['name'])))
+        .where((o) => o.id.isNotEmpty)
+        .toList();
+  }
+
   /// GET /api/accounts-receivable. [dateType] = due_date | issue_date.
   Future<(List<FinTitle>, int)> receivables({
     required Period period,

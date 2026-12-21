@@ -30,4 +30,13 @@ void main() {
     expect(isValidBoletoLength(line), isTrue);
     expect(toBarcode44('123'), isNull);
   });
+
+  test('vencimento pelo fator (ciclo desde 22/02/2025)', () {
+    // fator 1305 = 22/02/2025 + 305 dias
+    expect(barcodeDueDate(barcode), DateTime(2025, 12, 24));
+    expect(barcodeDueDate(line), DateTime(2025, 12, 24));
+    // convênio não traz vencimento
+    expect(barcodeDueDate('83620000000667800481001809756573100158963933'),
+        isNull);
+  });
 }

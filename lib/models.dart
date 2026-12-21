@@ -405,3 +405,28 @@ class Option {
   final String name;
   const Option(this.id, this.name);
 }
+
+/// Fornecedor (busca da nova conta a pagar). Traz a categoria padrão do
+/// cadastro para já preencher o formulário.
+class Supplier {
+  final int id;
+  final String name;
+  final String tradeName;
+  final String taxId;
+  final String categoryId;
+  final String subcategoryId;
+  const Supplier(this.id, this.name,
+      {this.tradeName = '',
+      this.taxId = '',
+      this.categoryId = '',
+      this.subcategoryId = ''});
+
+  factory Supplier.fromJson(Map<String, dynamic> j) => Supplier(
+        toInt(j['supplier_id'] ?? j['id']),
+        str(j['name']),
+        tradeName: str(j['trade_name']),
+        taxId: str(j['tax_id']),
+        categoryId: str(j['cash_category_id']),
+        subcategoryId: str(j['cash_subcategory_id']),
+      );
+}
