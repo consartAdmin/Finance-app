@@ -2,7 +2,7 @@
 
 App Flutter (Android e iOS) para consultar o financeiro do ERP Infinity
 (https://erp.consart.com.br), usando as mesmas APIs das telas do ERP.
-Versão 1: somente consulta.
+Versão 1.1: consulta + leitura do código de barras do boleto no Contas a Pagar.
 
 ## Funções
 
@@ -10,7 +10,10 @@ Versão 1: somente consulta.
 - **Contas a pagar** (`/api/accounts-payable`): mês ou período de vencimento,
   situação (pendente, vencido, pago, cancelado), busca por fornecedor, nota,
   documento ou descrição. Totais do filtro (títulos, pago, em aberto) e detalhe
-  de cada título.
+  de cada título. No título em aberto, **Ler código de barras do boleto** abre
+  a câmera (ITF, 44 dígitos; ou digitar a linha) e grava a linha digitável no
+  ERP (`PUT /api/accounts-payable/:id/digitable-line`). Com ela o ERP baixa o
+  título sozinho quando o boleto é pago pelo Asaas.
 - **Contas a receber** (`/api/accounts-receivable`): período por vencimento ou
   emissão, situação, conta bancária e busca. Totais e detalhe de cada título.
 - **Vendas** (`/api/reports/sales`, o mesmo do Relatório de Vendas): mês atual
