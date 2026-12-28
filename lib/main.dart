@@ -1,12 +1,19 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
+import 'access_gate.dart';
+import 'access_service.dart';
+
 import 'api_service.dart';
-import 'home_page.dart';
-import 'login_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await ApiService.instance.load();
+  await AccessService.instance.load();
+  watchAccess();
+  // Confere a chave na Consart sem segurar a abertura.
+  unawaited(AccessService.instance.recheck());
   runApp(const FinanceiroApp());
 }
 
@@ -17,6 +24,7 @@ class FinanceiroApp extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = ColorScheme.fromSeed(seedColor: const Color(0xFF089FD2));
     return MaterialApp(
+      navigatorKey: accessNavigator,
       title: 'CONSART Financeiro',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
@@ -38,8 +46,7 @@ class FinanceiroApp extends StatelessWidget {
           isDense: true,
         ),
       ),
-      home:
-          ApiService.instance.isLoggedIn ? const HomePage() : const LoginPage(),
+      home: startPage(),
     );
   }
 }
